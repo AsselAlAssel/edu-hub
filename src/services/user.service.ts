@@ -1,4 +1,5 @@
 import type { RoleName, UserStats, UsersPage } from "@/libs/users";
+import type { UnitAccessLog } from "@prisma/client";
 import axios from "axios";
 
 export const USERS_URL = "/api/user";
@@ -25,3 +26,23 @@ export async function changeUserRoleRequest(arg: {
 export async function deleteUserRequest(arg: { id: string }) {
 	await axios.delete(USERS_URL, { data: arg });
 }
+
+export const unitAccessLogUrl = (userId: string) =>
+	`${USERS_URL}/${userId}/units/log`;
+
+export async function fetchUnitAccessLog(
+	key: string
+): Promise<UnitAccessLogEntry[]> {
+	const response = await axios.get(key);
+	return response.data;
+}
+
+/** Dates arrive as ISO strings over JSON. */
+export type UnitAccessLogEntry = Omit<
+	UnitAccessLog,
+	"createdAt" | "expiresAt" | "previousExpiresAt"
+> & {
+	createdAt: string;
+	expiresAt: string | null;
+	previousExpiresAt: string | null;
+};

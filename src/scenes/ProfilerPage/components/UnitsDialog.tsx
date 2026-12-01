@@ -25,6 +25,7 @@ import { alpha } from "@mui/material/styles";
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import UnitAccessHistory from "./UnitAccessHistory";
 
 const dateFormat = new Intl.DateTimeFormat("ar", { dateStyle: "medium" });
 
@@ -374,6 +375,7 @@ export default function UnitsDialog({
 			}
 		>
 			{content}
+			{user ? <UnitAccessHistory userId={user.id} /> : null}
 		</AppDialog>
 	);
 }

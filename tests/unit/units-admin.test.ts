@@ -11,6 +11,8 @@ const { prisma, session } = vi.hoisted(() => ({
 			update: vi.fn(),
 		},
 		user: { findUnique: vi.fn(), update: vi.fn() },
+		unitAccessLog: { createMany: vi.fn(), findMany: vi.fn() },
+		$transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
 	},
 	session: { current: null as null | { user: Record<string, unknown> } },
 }));
@@ -24,6 +26,7 @@ vi.mock("@/libs/revalidate", () => ({ revalidateResourcePages: vi.fn() }));
 
 import { PATCH, POST } from "@/app/api/folder/route";
 import { GET as listUnits } from "@/app/api/units/route";
+import { GET as getUnitsLog } from "@/app/api/user/[id]/units/log/route";
 import { PUT as setUnits } from "@/app/api/user/[id]/units/route";
 import { unitAccessEnd } from "@/libs/access";
 
@@ -39,7 +42,11 @@ const json = (method: string, body: unknown) =>
 		body: JSON.stringify(body),
 		headers: { "content-type": "application/json" },
 	}) as never;
-const asAdmin = () => (session.current = { user: { id: "1", role: "ADMIN" } });
+const ADMIN = "d".repeat(24);
+const asAdmin = () =>
+	(session.current = {
+		user: { id: ADMIN, role: "ADMIN", name: "Admin", email: "admin@x.com" },
+	});
 const asStudent = () => (session.current = { user: { id: "2", role: "USER" } });
 
 const folders: Record<string, object> = {
@@ -88,6 +95,8 @@ beforeEach(() => {
 	prisma.folder.update.mockImplementation(async ({ data }) => data);
 	prisma.user.findUnique.mockResolvedValue({ id: USER });
 	prisma.user.update.mockImplementation(async ({ data }) => data);
+	prisma.unitAccessLog.createMany.mockReset();
+	prisma.unitAccessLog.findMany.mockResolvedValue([]);
 });
 
 describe("PATCH /api/folder (unit price)", () => {
@@ -243,6 +252,74 @@ describe("PUT /api/user/[id]/units", () => {
 		expect((await put([])).status).toBe(200);
 		expect(prisma.user.update).toHaveBeenLastCalledWith(
 			expect.objectContaining({ data: { unitGrants: [] } })
+		);
+	});
+});
+
+describe("unit access log", () => {
+	const put = (unitIds: string[]) =>
+		setUnits(json("PUT", { unitIds }), {
+			params: Promise.resolve({ id: USER }),
+		});
+
+	it("records who opened which unit for whom, with snapshots", async () => {
+		asAdmin();
+		prisma.user.findUnique.mockResolvedValueOnce({
+			name: "Student",
+			email: "s@x.com",
+			unitGrants: [],
+		});
+		expect((await put([UNIT])).status).toBe(200);
+		expect(prisma.unitAccessLog.createMany).toHaveBeenCalledWith({
+			data: [
+				{
+					action: "OPENED",
+					unitId: UNIT,
+					unitName: "الوحدة 1",
+					className: "الحادي عشر",
+					price: 100,
+					expiresAt: unitAccessEnd(),
+					previousExpiresAt: null,
+					studentId: USER,
+					studentName: "Student",
+					studentEmail: "s@x.com",
+					adminId: ADMIN,
+					adminName: "Admin",
+					adminEmail: "admin@x.com",
+				},
+			],
+		});
+	});
+
+	it("records closing, and writes nothing when nothing changed", async () => {
+		asAdmin();
+		const open = [{ unitId: UNIT, expiresAt: new Date(Date.now() + 864e5) }];
+		prisma.user.findUnique.mockResolvedValueOnce({ unitGrants: open });
+		await put([UNIT]);
+		expect(prisma.unitAccessLog.createMany).not.toHaveBeenCalled();
+
+		prisma.user.findUnique.mockResolvedValueOnce({ unitGrants: open });
+		await put([]);
+		expect(
+			prisma.unitAccessLog.createMany.mock.lastCall![0].data[0]
+		).toMatchObject({ action: "CLOSED", unitId: UNIT, expiresAt: null });
+	});
+
+	it("GET is admin-only and lists the student's history", async () => {
+		const get = (id = USER) =>
+			getUnitsLog(new Request("http://x") as never, {
+				params: Promise.resolve({ id }),
+			});
+		asStudent();
+		expect((await get()).status).toBe(403);
+		asAdmin();
+		expect((await get("bad")).status).toBe(400);
+		expect((await get()).status).toBe(200);
+		expect(prisma.unitAccessLog.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: { studentId: USER },
+				orderBy: { createdAt: "desc" },
+			})
 		);
 	});
 });

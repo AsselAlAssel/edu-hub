@@ -69,3 +69,62 @@ export function nextUnitGrants(
 		}));
 	return [...granted, ...history];
 }
+
+export const UNIT_ACCESS_ACTIONS = ["OPENED", "CLOSED", "END_CHANGED"] as const;
+export type UnitAccessAction = (typeof UNIT_ACCESS_ACTIONS)[number];
+
+export type UnitGrantChange = {
+	unitId: string;
+	action: UnitAccessAction;
+	expiresAt: Date | null;
+	previousExpiresAt: Date | null;
+};
+
+/**
+ * What a save actually changed, compared to the units open before it: opened
+ * (new or renewed after expiry), closed, or an open unit's end date moved.
+ */
+export function unitGrantChanges(
+	current: UnitGrant[],
+	next: UnitGrant[],
+	unitIds: string[],
+	now = Date.now()
+): UnitGrantChange[] {
+	const wanted = new Set(unitIds);
+	const before = new Map(
+		current
+			.filter((grant) => isGrantActive(grant, now))
+			.map((grant) => [grant.unitId, new Date(grant.expiresAt)])
+	);
+	const changes: UnitGrantChange[] = [];
+	for (const grant of next) {
+		if (!wanted.has(grant.unitId)) continue;
+		const expiresAt = new Date(grant.expiresAt);
+		const previous = before.get(grant.unitId);
+		if (!previous) {
+			changes.push({
+				unitId: grant.unitId,
+				action: "OPENED",
+				expiresAt,
+				previousExpiresAt: null,
+			});
+		} else if (previous.getTime() !== expiresAt.getTime()) {
+			changes.push({
+				unitId: grant.unitId,
+				action: "END_CHANGED",
+				expiresAt,
+				previousExpiresAt: previous,
+			});
+		}
+	}
+	for (const [unitId, previous] of Array.from(before)) {
+		if (wanted.has(unitId)) continue;
+		changes.push({
+			unitId,
+			action: "CLOSED",
+			expiresAt: null,
+			previousExpiresAt: previous,
+		});
+	}
+	return changes;
+}

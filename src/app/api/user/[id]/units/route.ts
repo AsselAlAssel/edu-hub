@@ -1,7 +1,13 @@
 import { listPaidUnits, unitAccessEnd, unitAccessEndOn } from "@/libs/access";
-import { isObjectId, jsonError, readJson, requireAdmin } from "@/libs/api";
+import {
+	getSessionUser,
+	isObjectId,
+	jsonError,
+	readJson,
+	requireAdmin,
+} from "@/libs/api";
 import { prisma } from "@/libs/prismaDb";
-import { nextUnitGrants } from "@/libs/unitGrants";
+import { nextUnitGrants, unitGrantChanges } from "@/libs/unitGrants";
 import { publicUserSelect } from "@/libs/users";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -9,6 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
  * Admin: sets the paid units a student can open ([] removes all). Newly opened
  * (or expired) units close at the yearly cutoff; units already open keep their
  * end date. `expiresAt` ({ unitId: "YYYY-MM-DD" }) sets end dates by hand.
+ * Every change is recorded in UnitAccessLog in the same transaction.
  */
 export const PUT = async (
 	req: NextRequest,
@@ -39,9 +46,9 @@ export const PUT = async (
 		}
 		overrides[unitId] = end;
 	}
-	const onSale = new Set(
-		(await listPaidUnits()).flatMap((group) =>
-			group.units.map((unit) => unit.id)
+	const onSale = new Map(
+		(await listPaidUnits()).flatMap(({ className, units }) =>
+			units.map((unit) => [unit.id, { ...unit, className }] as const)
 		)
 	);
 	if (!wanted.every((unitId) => onSale.has(unitId))) {
@@ -50,19 +57,44 @@ export const PUT = async (
 
 	const target = await prisma.user.findUnique({
 		where: { id },
-		select: { unitGrants: true },
+		select: { name: true, email: true, unitGrants: true },
 	});
 	if (!target) return jsonError("User not found", 404);
 
-	const user = await prisma.user.update({
-		where: { id },
-		data: {
-			unitGrants: nextUnitGrants(target.unitGrants ?? [], wanted, {
-				freshEnd: unitAccessEnd(),
-				overrides,
-			}),
-		},
-		select: publicUserSelect,
+	const now = Date.now();
+	const current = target.unitGrants ?? [];
+	const unitGrants = nextUnitGrants(current, wanted, {
+		freshEnd: unitAccessEnd(),
+		overrides,
+		now,
 	});
+	const admin = (await getSessionUser())!;
+	const logs = unitGrantChanges(current, unitGrants, wanted, now).map(
+		(change) => {
+			const unit = onSale.get(change.unitId);
+			return {
+				...change,
+				studentId: id,
+				studentName: target.name,
+				studentEmail: target.email,
+				adminId: admin.id,
+				adminName: admin.name ?? null,
+				adminEmail: admin.email ?? null,
+				// A unit taken off sale since it was opened is logged by id only.
+				unitName: unit?.name ?? change.unitId,
+				className: unit?.className ?? "",
+				price: unit?.price ?? null,
+			};
+		}
+	);
+
+	const [user] = await prisma.$transaction([
+		prisma.user.update({
+			where: { id },
+			data: { unitGrants },
+			select: publicUserSelect,
+		}),
+		...(logs.length ? [prisma.unitAccessLog.createMany({ data: logs })] : []),
+	]);
 	return NextResponse.json(user);
 };

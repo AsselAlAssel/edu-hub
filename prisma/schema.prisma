@@ -52,6 +52,31 @@ type UnitGrant {
   expiresAt DateTime
 }
 
+// Append-only history of the admin opening, closing or re-dating a student's
+// paid units. Never updated or deleted, and not related to User/Folder so it
+// outlives both; names and emails are copied as they were at the time.
+model UnitAccessLog {
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  // OPENED | CLOSED | END_CHANGED
+  action            String
+  studentId         String    @db.ObjectId
+  studentName       String?
+  studentEmail      String?
+  adminId           String    @db.ObjectId
+  adminName         String?
+  adminEmail        String?
+  unitId            String    @db.ObjectId
+  unitName          String
+  className         String
+  price             Int?
+  expiresAt         DateTime?
+  previousExpiresAt DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([createdAt])
+}
+
 // OAuth links (Google), required by the NextAuth Prisma adapter.
 model Account {
   id                String  @id @default(auto()) @map("_id") @db.ObjectId
