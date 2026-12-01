@@ -20,9 +20,8 @@ import {
 	Typography,
 } from "@mui/material";
 import { useState } from "react";
-import UnitAccessLogItem, {
-	UNIT_ACCESS_ACTION_LABELS,
-} from "./UnitAccessLogItem";
+import { UNIT_ACCESS_ACTION_LABELS } from "../unitAccessLogFormat";
+import UnitAccessLogTable from "./UnitAccessLogTable";
 
 /** Admin: every paid unit opened, closed or re-dated, for any student. Read-only. */
 export default function UnitAccessLogPanel() {
@@ -139,17 +138,15 @@ export default function UnitAccessLogPanel() {
 					}
 				/>
 			) : (
-				<Surface sx={{ p: 2, opacity: isFetching ? 0.55 : 1 }}>
-					<Stack
-						component='ol'
-						spacing={2}
-						aria-busy={isFetching}
-						sx={{ m: 0, p: 0, listStyle: "none" }}
-					>
-						{entries.map((entry) => (
-							<UnitAccessLogItem key={entry.id} entry={entry} showStudent />
-						))}
-					</Stack>
+				<Surface
+					aria-busy={isFetching}
+					sx={{
+						overflow: "hidden",
+						opacity: isFetching ? 0.55 : 1,
+						transition: "opacity 150ms",
+					}}
+				>
+					<UnitAccessLogTable entries={entries} />
 				</Surface>
 			)}
 
