@@ -56,8 +56,15 @@ export function renderWithTheme(
 ) {
 	const theme = createEduTheme("rtl", mode);
 	const Wrapper = ({ children }: { children: ReactNode }) => (
-		// Fresh SWR cache per test: no data bleeds between tests.
-		<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+		// Fresh SWR cache per test: no data bleeds between tests. No error
+		// retries: their timers outlive the test and crash after teardown.
+		<SWRConfig
+			value={{
+				provider: () => new Map(),
+				dedupingInterval: 0,
+				shouldRetryOnError: false,
+			}}
+		>
 			<ThemeProvider theme={theme}>
 				<div dir='rtl'>{children}</div>
 			</ThemeProvider>
