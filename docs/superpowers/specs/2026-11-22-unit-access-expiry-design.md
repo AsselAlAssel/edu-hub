@@ -16,7 +16,7 @@ has its own end date, after which it locks again and the student can renew it.
   31/08/2027 23:59.
   - The rule lives in one constant, `UNIT_ACCESS_CUTOFF` in `src/libs/access.ts`.
   - Note: a unit opened between January and August also closes on 31/8 of the
-    *next* year (opened 03/2027 → 31/08/2028). This is what was asked; change
+    _next_ year (opened 03/2027 → 31/08/2028). This is what was asked; change
     the constant's rule if that is not wanted.
 - Per student, per unit. Units are still bought and opened separately.
 - **Admin override:** the admin can set any student's end date for any unit by
@@ -29,9 +29,9 @@ has its own end date, after which it locks again and the student can renew it.
 
 ## Data
 
-| Model  | Change                                                                 |
-| ------ | ---------------------------------------------------------------------- |
-| `User` | `unitGrants UnitGrant[]` (composite type `{ unitId, expiresAt }`)       |
+| Model  | Change                                                                    |
+| ------ | ------------------------------------------------------------------------- |
+| `User` | `unitGrants UnitGrant[]` (composite type `{ unitId, expiresAt }`)         |
 | `User` | `unlockedUnitIds` removed from the Prisma schema (left in the DB, unused) |
 
 Expired grants stay in the list as history (admin and student see when it
