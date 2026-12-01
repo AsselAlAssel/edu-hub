@@ -1,12 +1,14 @@
 "use client";
 import { PageHeader, PageShell } from "@/components/ui/PageShell";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
+import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import WebOutlinedIcon from "@mui/icons-material/WebOutlined";
 import { Box, Button, Tab, Tabs } from "@mui/material";
 import type { LandingPage } from "@prisma/client";
 import Link from "next/link";
 import { useState } from "react";
 import LandingControls from "./components/LandingControls";
+import UnitAccessLogPanel from "./components/UnitAccessLogPanel";
 import UserInformation from "./components/UserInformation";
 import UsersPanel from "./components/UsersPanel";
 
@@ -15,14 +17,16 @@ export default function ProfilerPage({
 }: {
 	landingData: LandingPage | null;
 }) {
-	const [section, setSection] = useState<"landing" | "users">("landing");
+	const [section, setSection] = useState<"landing" | "users" | "log">(
+		"landing"
+	);
 
 	return (
 		<PageShell>
 			<PageHeader
 				eyebrow='الإدارة'
 				title='لوحة التحكم'
-				description='حدّث محتوى الصفحة الرئيسية وأدِر حسابات المستخدمين.'
+				description='حدّث محتوى الصفحة الرئيسية، أدِر حسابات المستخدمين، وتابع سجل فتح الوحدات.'
 				actions={
 					<Button component={Link} href='/admin/exams' variant='outlined'>
 						الامتحانات
@@ -77,6 +81,14 @@ export default function ProfilerPage({
 							id='admin-tab-users'
 							aria-controls='admin-panel-users'
 						/>
+						<Tab
+							icon={<HistoryRoundedIcon />}
+							iconPosition='start'
+							label='سجل الوحدات'
+							value='log'
+							id='admin-tab-log'
+							aria-controls='admin-panel-log'
+						/>
 					</Tabs>
 					<Box
 						role='tabpanel'
@@ -93,6 +105,14 @@ export default function ProfilerPage({
 						hidden={section !== "users"}
 					>
 						{section === "users" ? <UsersPanel /> : null}
+					</Box>
+					<Box
+						role='tabpanel'
+						id='admin-panel-log'
+						aria-labelledby='admin-tab-log'
+						hidden={section !== "log"}
+					>
+						{section === "log" ? <UnitAccessLogPanel /> : null}
 					</Box>
 				</Box>
 			</Box>

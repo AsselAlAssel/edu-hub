@@ -1,4 +1,5 @@
 import type { RoleName, UserStats, UsersPage } from "@/libs/users";
+import type { UnitAccessLogPage } from "@/libs/unitAccessLog";
 import type { UnitAccessLog } from "@prisma/client";
 import axios from "axios";
 
@@ -46,3 +47,14 @@ export type UnitAccessLogEntry = Omit<
 	expiresAt: string | null;
 	previousExpiresAt: string | null;
 };
+
+export const UNIT_ACCESS_LOG_URL = "/api/unit-access-log";
+
+export async function fetchUnitAccessLogPage(
+	key: string
+): Promise<
+	Omit<UnitAccessLogPage, "entries"> & { entries: UnitAccessLogEntry[] }
+> {
+	const response = await axios.get(key);
+	return response.data;
+}

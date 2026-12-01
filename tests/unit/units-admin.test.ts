@@ -11,7 +11,7 @@ const { prisma, session } = vi.hoisted(() => ({
 			update: vi.fn(),
 		},
 		user: { findUnique: vi.fn(), update: vi.fn() },
-		unitAccessLog: { createMany: vi.fn(), findMany: vi.fn() },
+		unitAccessLog: { createMany: vi.fn(), findMany: vi.fn(), count: vi.fn() },
 		$transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
 	},
 	session: { current: null as null | { user: Record<string, unknown> } },
@@ -26,6 +26,7 @@ vi.mock("@/libs/revalidate", () => ({ revalidateResourcePages: vi.fn() }));
 
 import { PATCH, POST } from "@/app/api/folder/route";
 import { GET as listUnits } from "@/app/api/units/route";
+import { GET as listAccessLog } from "@/app/api/unit-access-log/route";
 import { GET as getUnitsLog } from "@/app/api/user/[id]/units/log/route";
 import { PUT as setUnits } from "@/app/api/user/[id]/units/route";
 import { unitAccessEnd } from "@/libs/access";
@@ -321,5 +322,48 @@ describe("unit access log", () => {
 				orderBy: { createdAt: "desc" },
 			})
 		);
+	});
+});
+
+describe("GET /api/unit-access-log", () => {
+	const get = (query = "") =>
+		listAccessLog({
+			nextUrl: new URL(`http://x/api/unit-access-log?${query}`),
+		} as never);
+
+	it("is admin-only", async () => {
+		expect((await get()).status).toBe(401);
+		asStudent();
+		expect((await get()).status).toBe(403);
+	});
+
+	it("pages newest first, filtered by action and search", async () => {
+		asAdmin();
+		prisma.unitAccessLog.count.mockResolvedValueOnce(45);
+		const res = await get("q=ahmad&action=CLOSED&page=3&pageSize=20");
+		expect(await res.json()).toEqual({
+			entries: [],
+			total: 45,
+			page: 3,
+			pageSize: 20,
+		});
+		const args = prisma.unitAccessLog.findMany.mock.lastCall![0];
+		expect(args).toMatchObject({
+			orderBy: { createdAt: "desc" },
+			skip: 40,
+			take: 20,
+		});
+		expect(args.where.action).toBe("CLOSED");
+		expect(args.where.OR).toContainEqual({
+			studentName: { contains: "ahmad", mode: "insensitive" },
+		});
+	});
+
+	it("ignores unknown actions and clamps a page past the end", async () => {
+		asAdmin();
+		prisma.unitAccessLog.count.mockResolvedValueOnce(5);
+		const res = await get("action=DELETED&page=9");
+		expect((await res.json()).page).toBe(1);
+		expect(prisma.unitAccessLog.findMany.mock.lastCall![0].where).toEqual({});
 	});
 });

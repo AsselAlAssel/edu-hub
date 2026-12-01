@@ -1,8 +1,6 @@
 "use client";
 import { ErrorState } from "@/components/ui/States";
 import { useUnitAccessLog } from "@/hooks/useUnitAccessLog";
-import type { UnitAccessAction } from "@/libs/unitGrants";
-import type { UnitAccessLogEntry } from "@/services/user.service";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import {
@@ -14,32 +12,7 @@ import {
 	Typography,
 } from "@mui/material";
 import { useState } from "react";
-
-const dayFormat = new Intl.DateTimeFormat("ar", { dateStyle: "medium" });
-const timeFormat = new Intl.DateTimeFormat("ar", {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
-const day = (iso: string | null) =>
-	iso ? dayFormat.format(new Date(iso)) : "";
-
-const ACTION_COLORS: Record<UnitAccessAction, string> = {
-	OPENED: "success.main",
-	CLOSED: "error.main",
-	END_CHANGED: "warning.main",
-};
-
-const describe = (entry: UnitAccessLogEntry) => {
-	const unit = entry.className
-		? `«${entry.className}: ${entry.unitName}»`
-		: `«${entry.unitName}»`;
-	const sentences: Record<UnitAccessAction, string> = {
-		OPENED: `فُتحت ${unit} حتى ${day(entry.expiresAt)}`,
-		CLOSED: `أُغلقت ${unit}`,
-		END_CHANGED: `تغيّر انتهاء ${unit} من ${day(entry.previousExpiresAt)} إلى ${day(entry.expiresAt)}`,
-	};
-	return sentences[entry.action as UnitAccessAction] ?? unit;
-};
+import UnitAccessLogItem from "./UnitAccessLogItem";
 
 function Entries({ userId }: { userId: string }) {
 	const { data, error } = useUnitAccessLog(userId);
@@ -63,24 +36,7 @@ function Entries({ userId }: { userId: string }) {
 	return (
 		<Stack component='ol' spacing={1.25} sx={{ m: 0, p: 0, listStyle: "none" }}>
 			{data.map((entry) => (
-				<Stack
-					key={entry.id}
-					component='li'
-					sx={{
-						borderInlineStart: 3,
-						borderColor:
-							ACTION_COLORS[entry.action as UnitAccessAction] ?? "divider",
-						ps: 1.25,
-					}}
-				>
-					<Typography variant='body2' sx={{ fontWeight: 600 }}>
-						{describe(entry)}
-					</Typography>
-					<Typography variant='caption' sx={{ color: "text.secondary" }}>
-						{entry.adminName || entry.adminEmail || "مشرف"} ·{" "}
-						{timeFormat.format(new Date(entry.createdAt))}
-					</Typography>
-				</Stack>
+				<UnitAccessLogItem key={entry.id} entry={entry} />
 			))}
 		</Stack>
 	);
