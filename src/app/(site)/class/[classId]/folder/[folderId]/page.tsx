@@ -51,8 +51,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 		params.folderId === rootFolderId
 			? null
 			: breadcrumb[breadcrumb.length - 1].name;
+	// Students search "شرح <unit>"; the layout's title template already adds
+	// "للفيزياء". Skip the prefix when the unit name has the word itself.
 	const title = folderName
-		? `${folderName} — ${classItem.name}`
+		? `${/شرح|شروح/.test(folderName) ? "" : "شرح "}${folderName} — ${classItem.name}`
 		: `${classItem.name} — شروحات الفيزياء`;
 
 	return pageMetadata({
