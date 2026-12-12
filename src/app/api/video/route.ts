@@ -6,7 +6,7 @@ import {
 	readJson,
 	requireAdmin,
 } from "@/libs/api";
-import { parseBunnyUrl } from "@/libs/bunnyUrl";
+import { parseBunnyUrl, parseBunnyVideoId } from "@/libs/bunnyUrl";
 import { getYouTubeVideoID } from "@/libs/constant";
 import { getRankAfterLast } from "@/libs/lexorank";
 import { prisma } from "@/libs/prismaDb";
@@ -19,26 +19,41 @@ export const POST = async (req: NextRequest) => {
 	const body = await readJson(req);
 	const name = cleanString(body.name, 255);
 	const url = cleanString(body.url, 500);
+	const bunnyInput = cleanString(body.bunnyVideoId, 500);
 	const { folderId, classId } = body;
 
-	if (!name || !url || !isObjectId(folderId) || !isObjectId(classId)) {
+	if (
+		!name ||
+		!(url || bunnyInput) ||
+		!isObjectId(folderId) ||
+		!isObjectId(classId)
+	) {
 		return jsonError("Missing Fields", 400);
 	}
 
 	// Derive the id server-side instead of trusting the client-supplied one.
-	// Bunny links become paid-unit videos; their thumbnails are token-protected,
-	// so the card shows a placeholder (empty thumbnailUrl).
-	const bunny = parseBunnyUrl(url);
-	if (bunny && bunny.libraryId !== process.env.BUNNY_LIBRARY_ID?.trim()) {
+	// Paid videos come as a Bunny video id (or a legacy Bunny link) and are
+	// embedded from our library; their thumbnails are token-protected, so the
+	// card shows a placeholder (empty thumbnailUrl).
+	const libraryId = process.env.BUNNY_LIBRARY_ID?.trim();
+	const bunnyLink = url ? parseBunnyUrl(url) : null;
+	if (bunnyLink && bunnyLink.libraryId !== libraryId) {
 		return jsonError("Bunny video from another library", 400);
 	}
-	const videoId = bunny ? bunny.videoId : getYouTubeVideoID(url);
+	const bunnyId = bunnyInput ? parseBunnyVideoId(bunnyInput) : null;
+	if (bunnyInput && !bunnyId) return jsonError("Invalid Bunny video id", 400);
+	if (bunnyId && !libraryId) {
+		return jsonError("Bunny library is not configured", 500);
+	}
+
+	const paidVideoId = bunnyId ?? bunnyLink?.videoId ?? null;
+	const videoId = paidVideoId ?? getYouTubeVideoID(url ?? "");
 	if (!videoId) return jsonError("Invalid video url", 400);
-	const bunnyEmbed = `https://iframe.mediadelivery.net/embed/${bunny?.libraryId}/${videoId}`;
+	const bunnyEmbed = `https://iframe.mediadelivery.net/embed/${libraryId}/${paidVideoId}`;
 	const youtubeThumb = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 	const media = {
-		url: bunny ? bunnyEmbed : url,
-		thumbnailUrl: bunny ? "" : youtubeThumb,
+		url: paidVideoId ? bunnyEmbed : (url ?? ""),
+		thumbnailUrl: paidVideoId ? "" : youtubeThumb,
 	};
 
 	const folder = await prisma.folder.findUnique({ where: { id: folderId } });

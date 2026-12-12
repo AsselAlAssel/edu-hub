@@ -35,12 +35,15 @@ export async function updateFileNameRequest(
 	return response.data;
 }
 
-export type AddVideoInput = {
-	name: string;
-	url: string;
+/** Free videos are YouTube links; paid ones are a Bunny Stream video id. */
+export type VideoSubmitValues = { name: string; videoId: string } & (
+	| { url: string }
+	| { bunnyVideoId: string }
+);
+
+export type AddVideoInput = VideoSubmitValues & {
 	folderId: string;
 	classId: string;
-	videoId: string;
 };
 
 export async function postVideo(key: string, arg: AddVideoInput) {

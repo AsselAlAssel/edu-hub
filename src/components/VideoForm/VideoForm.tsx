@@ -1,37 +1,58 @@
 "use client";
 import AppDialog from "@/components/ui/AppDialog";
 import { FormField } from "@/components/ui/FormField";
-import { parseBunnyUrl } from "@/libs/bunnyUrl";
+import { parseBunnyVideoId } from "@/libs/bunnyUrl";
 import { getYouTubeVideoID } from "@/libs/constant";
+import type { VideoSubmitValues } from "@/services/resource.service";
 import { SecondaryButton } from "@/components/ui/buttons";
 import LoadingButton from "@mui/lab/LoadingButton";
-import { Box, Stack } from "@mui/material";
+import { Box, Stack, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import Image from "next/image";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-export type VideoFormValues = { name: string; url: string };
+export type VideoAccess = "free" | "paid";
+
+export type VideoFormValues = {
+	access: VideoAccess;
+	name: string;
+	url: string;
+};
 
 type VideoFormProps = {
 	open: boolean;
 	handleClose: () => void;
 	title?: string;
-	onSubmit: (values: VideoFormValues & { videoId: string }) => Promise<void>;
+	onSubmit: (values: VideoSubmitValues) => Promise<void>;
 	busy: boolean;
 };
 
-const emptyValues: VideoFormValues = { name: "", url: "" };
+const emptyValues: VideoFormValues = { access: "free", name: "", url: "" };
 
-/** YouTube (free) or Bunny Stream (paid-unit) id, or null. */
-const videoIdOf = (url: string) =>
-	getYouTubeVideoID(url) ?? parseBunnyUrl(url)?.videoId ?? null;
+const SOURCE = {
+	free: {
+		label: "رابط يوتيوب",
+		placeholder: "https://www.youtube.com/watch?v=…",
+		hint: "فيديو مجاني من يوتيوب، متاح للجميع.",
+		required: "رابط الفيديو مطلوب",
+		invalid: "أدخل رابط فيديو صالحاً من يوتيوب",
+		parse: getYouTubeVideoID,
+	},
+	paid: {
+		label: "معرّف فيديو Bunny (Video ID)",
+		placeholder: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+		hint: "فيديو مدفوع من Bunny، يظهر للمشتركين فقط.",
+		required: "معرّف الفيديو مطلوب",
+		invalid: "أدخل معرّف فيديو Bunny صالحاً",
+		parse: parseBunnyVideoId,
+	},
+} as const;
 
-/** Returns an Arabic error for an invalid video URL, or true. */
-export function validateYouTubeUrl(value: string) {
-	if (!value.trim()) return "رابط الفيديو مطلوب";
-	return videoIdOf(value.trim())
-		? true
-		: "أدخل رابط فيديو صالحاً من يوتيوب أو Bunny";
+/** Returns an Arabic error for an invalid YouTube link / Bunny id, or true. */
+export function validateVideoSource(value: string, access: VideoAccess) {
+	const source = SOURCE[access];
+	if (!value.trim()) return source.required;
+	return source.parse(value.trim()) ? true : source.invalid;
 }
 
 export default function VideoForm({
@@ -41,28 +62,38 @@ export default function VideoForm({
 	onSubmit,
 	busy,
 }: VideoFormProps) {
-	const { control, handleSubmit, reset, watch } = useForm<VideoFormValues>({
-		defaultValues: emptyValues,
-		// Errors only after a submit attempt, then live while fixing them.
-		mode: "onSubmit",
-		reValidateMode: "onChange",
-	});
+	const { control, handleSubmit, reset, watch, setValue, clearErrors } =
+		useForm<VideoFormValues>({
+			defaultValues: emptyValues,
+			// Errors only after a submit attempt, then live while fixing them.
+			mode: "onSubmit",
+			reValidateMode: "onChange",
+		});
+	const access = watch("access");
+	const source = SOURCE[access];
 	const url = (watch("url") ?? "").trim();
-	const previewId = getYouTubeVideoID(url);
-	const linkHint = previewId
-		? "فيديو يوتيوب: متاح للجميع."
-		: parseBunnyUrl(url)
-			? "فيديو Bunny: داخل وحدة مدفوعة يظهر للمشتركين فقط."
-			: " ";
+	const previewId = access === "free" ? getYouTubeVideoID(url) : null;
 
 	useEffect(() => {
 		if (open) reset(emptyValues);
 	}, [open, reset]);
 
-	const submit = handleSubmit(async ({ name, url }) => {
-		const videoId = videoIdOf(url.trim());
+	const changeAccess = (next: VideoAccess | null) => {
+		if (!next || next === access) return;
+		setValue("access", next);
+		setValue("url", "");
+		clearErrors("url");
+	};
+
+	const submit = handleSubmit(async ({ access, name, url }) => {
+		const value = url.trim();
+		const videoId = SOURCE[access].parse(value);
 		if (!videoId) return;
-		await onSubmit({ name: name.trim(), url: url.trim(), videoId });
+		await onSubmit(
+			access === "paid"
+				? { name: name.trim(), bunnyVideoId: videoId, videoId }
+				: { name: name.trim(), url: value, videoId }
+		);
 	});
 
 	return (
@@ -71,7 +102,7 @@ export default function VideoForm({
 			onClose={handleClose}
 			busy={busy}
 			title={title}
-			description='الصق رابط الفيديو من يوتيوب أو من Bunny.'
+			description='اختر نوع الفيديو: مجاني من يوتيوب أو مدفوع من Bunny.'
 			onSubmit={() => void submit()}
 			actions={
 				<>
@@ -85,22 +116,40 @@ export default function VideoForm({
 			}
 		>
 			<Stack spacing={2.5}>
+				<ToggleButtonGroup
+					exclusive
+					size='small'
+					color='primary'
+					value={access}
+					onChange={(_, value: VideoAccess | null) => changeAccess(value)}
+					aria-label='نوع الفيديو'
+					disabled={busy}
+					sx={{
+						alignSelf: "flex-start",
+						"& .MuiToggleButton-root": { px: 2, py: 0.5, fontWeight: 600 },
+					}}
+				>
+					<ToggleButton value='free'>مجاني</ToggleButton>
+					<ToggleButton value='paid'>مدفوع</ToggleButton>
+				</ToggleButtonGroup>
 				<Controller
+					key={access}
 					name='url'
 					control={control}
-					rules={{ validate: validateYouTubeUrl }}
+					rules={{ validate: (value) => validateVideoSource(value, access) }}
 					render={({ field, fieldState: { error } }) => (
 						<FormField
 							{...field}
-							label='رابط يوتيوب أو Bunny'
-							placeholder='https://www.youtube.com/watch?v=…'
-							type='url'
-							inputMode='url'
+							label={source.label}
+							placeholder={source.placeholder}
+							type={access === "free" ? "url" : "text"}
+							inputMode={access === "free" ? "url" : "text"}
 							autoFocus
 							required
+							autoComplete='off'
 							inputProps={{ dir: "ltr" }}
 							error={!!error}
-							helperText={error?.message ?? linkHint}
+							helperText={error?.message ?? source.hint}
 						/>
 					)}
 				/>

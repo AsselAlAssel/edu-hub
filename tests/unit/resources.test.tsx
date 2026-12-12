@@ -317,7 +317,7 @@ describe("resource explorer (admin)", () => {
 });
 
 describe("resource dialogs", () => {
-	it("video form validates YouTube URLs and submits the parsed id", async () => {
+	it("video form: free takes a YouTube link and submits the parsed id", async () => {
 		const onSubmit = vi.fn(async () => {});
 		renderWithTheme(
 			<VideoForm open handleClose={() => {}} onSubmit={onSubmit} busy={false} />
@@ -331,7 +331,7 @@ describe("resource dialogs", () => {
 			screen.getByRole("button", { name: "إضافة الفيديو" })
 		);
 		expect(
-			await screen.findByText("أدخل رابط فيديو صالحاً من يوتيوب أو Bunny")
+			await screen.findByText("أدخل رابط فيديو صالحاً من يوتيوب")
 		).toBeInTheDocument();
 		expect(onSubmit).not.toHaveBeenCalled();
 
@@ -347,6 +347,38 @@ describe("resource dialogs", () => {
 				name: "درس",
 				url: "https://youtu.be/dQw4w9WgXcQ",
 				videoId: "dQw4w9WgXcQ",
+			})
+		);
+	});
+
+	it("video form: paid takes only a Bunny video id", async () => {
+		const guid = "594324C9-0B1E-48CC-945A-F1BD20716FC0";
+		const onSubmit = vi.fn(async () => {});
+		renderWithTheme(
+			<VideoForm open handleClose={() => {}} onSubmit={onSubmit} busy={false} />
+		);
+		await userEvent.click(screen.getByRole("button", { name: "مدفوع" }));
+		const id = screen.getByLabelText(/معرّف فيديو Bunny/);
+		await userEvent.type(id, "https://youtu.be/dQw4w9WgXcQ");
+		await userEvent.type(screen.getByLabelText(/عنوان الفيديو/), "درس");
+		await userEvent.click(
+			screen.getByRole("button", { name: "إضافة الفيديو" })
+		);
+		expect(
+			await screen.findByText("أدخل معرّف فيديو Bunny صالحاً")
+		).toBeInTheDocument();
+		expect(onSubmit).not.toHaveBeenCalled();
+
+		await userEvent.clear(id);
+		await userEvent.type(id, guid);
+		await userEvent.click(
+			screen.getByRole("button", { name: "إضافة الفيديو" })
+		);
+		await vi.waitFor(() =>
+			expect(onSubmit).toHaveBeenCalledWith({
+				name: "درس",
+				bunnyVideoId: guid.toLowerCase(),
+				videoId: guid.toLowerCase(),
 			})
 		);
 	});

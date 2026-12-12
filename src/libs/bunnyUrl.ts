@@ -21,3 +21,13 @@ export function parseBunnyUrl(value: string) {
 }
 
 export const isBunnyUrl = (url: string) => !!parseBunnyUrl(url);
+
+const BUNNY_GUID =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A Bunny Stream video id (GUID), bare or inside a Bunny link, else null. */
+export function parseBunnyVideoId(value: string) {
+	const trimmed = value.trim();
+	if (BUNNY_GUID.test(trimmed)) return trimmed.toLowerCase();
+	return parseBunnyUrl(trimmed)?.videoId ?? null;
+}

@@ -14,6 +14,7 @@ import {
 	postVideo,
 	updateFileNameRequest,
 	updateVideoNameRequest,
+	type VideoSubmitValues,
 } from "@/services/resource.service";
 import { getExtension } from "@/libs/uploadRules";
 import { uploadToStorage } from "@/services/upload.service";
@@ -97,7 +98,7 @@ export function useResourceMutations(folderId: string, classId: string) {
 				}
 			}),
 
-		addVideo: (values: { name: string; url: string; videoId: string }) =>
+		addVideo: (values: VideoSubmitValues) =>
 			withPending("video", async () => {
 				try {
 					await postVideo("/api/video", { ...values, folderId, classId });
