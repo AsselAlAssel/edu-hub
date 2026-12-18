@@ -5,7 +5,7 @@ import useProgress, {
 	watchUrl,
 } from "@/hooks/useProgress";
 import useRole from "@/hooks/useRole";
-import { youtubeThumbnail } from "@/scenes/ResourcesPage/components/VideoCard";
+import { progressThumbnail } from "@/scenes/ResourcesPage/components/VideoCard";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import { Box, IconButton, Slide, Stack, Typography } from "@mui/material";
@@ -34,6 +34,7 @@ export default function ContinueWatching() {
 	}, []);
 
 	const next = isAdmin ? undefined : inProgress(items)[0];
+	const thumbnail = next ? progressThumbnail(next) : null;
 	const show = !!next && next.videoId !== dismissed;
 
 	const dismiss = () => {
@@ -90,12 +91,9 @@ export default function ContinueWatching() {
 									backgroundColor: theme.tokens.colors.surfaceSecondary,
 								})}
 							>
-								{next.youtubeId ? (
+								{thumbnail ? (
 									<Image
-										src={youtubeThumbnail({
-											videoId: next.youtubeId,
-											thumbnailUrl: "",
-										})}
+										src={thumbnail}
 										unoptimized
 										alt=''
 										fill

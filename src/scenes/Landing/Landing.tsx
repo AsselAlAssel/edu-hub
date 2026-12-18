@@ -38,6 +38,7 @@ export default function Landing({
 			/>
 			<ContactUs
 				whatsappNumber={data?.whatsAppNumber}
+				whatsappNumber2={data?.whatsAppNumber2 ?? undefined}
 				address={data?.address}
 				email={data?.email}
 			/>

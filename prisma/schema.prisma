@@ -172,6 +172,8 @@ model Video {
   videoId      String
   url          String
   thumbnailUrl String
+  // Admin-uploaded card image; wins over the YouTube/Bunny thumbnail.
+  coverImage   String?
   folder       Folder   @relation(fields: [folderId], references: [id])
   folderId     String   @db.ObjectId
   class        Class    @relation(fields: [classId], references: [id])
@@ -237,16 +239,18 @@ model Story {
 }
 
 model LandingPage {
-  id             String  @id @default(auto()) @map("_id") @db.ObjectId
-  headerTitle    String
-  headerSubtitle String?
-  headerImage    String?
-  landingVideo   String?
-  landingVideoId String?
-  aboutTitle     String
-  aboutSubtitle  String?
-  aboutImage     String?
-  whatsAppNumber String
-  address        String
-  email          String
+  id              String  @id @default(auto()) @map("_id") @db.ObjectId
+  headerTitle     String
+  headerSubtitle  String?
+  headerImage     String?
+  landingVideo    String?
+  landingVideoId  String?
+  aboutTitle      String
+  aboutSubtitle   String?
+  aboutImage      String?
+  whatsAppNumber  String
+  // Backup contact number, shown next to the main one.
+  whatsAppNumber2 String?
+  address         String
+  email           String
 }

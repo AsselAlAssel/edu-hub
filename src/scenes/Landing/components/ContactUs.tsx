@@ -27,10 +27,12 @@ export function buildContactItems({
 	email,
 	address,
 	whatsappNumber,
+	whatsappNumber2,
 }: {
 	email?: string;
 	address?: string;
 	whatsappNumber?: string;
+	whatsappNumber2?: string;
 }): ContactItem[] {
 	const items: ContactItem[] = [];
 	if (email) {
@@ -58,13 +60,18 @@ export function buildContactItems({
 			actionLabel: `عرض ${address} على الخريطة (يفتح في نافذة جديدة)`,
 		});
 	}
-	const digits = whatsappNumber ? whatsappDigits(whatsappNumber) : "";
-	if (digits) {
+	const numbers = [
+		{ key: "whatsapp", label: "واتساب", value: whatsappNumber },
+		{ key: "whatsapp2", label: "واتساب (رقم احتياطي)", value: whatsappNumber2 },
+	];
+	for (const { key, label, value } of numbers) {
+		const digits = value ? whatsappDigits(value) : "";
+		if (!digits) continue;
 		items.push({
-			key: "whatsapp",
+			key,
 			icon: <WhatsAppIcon />,
 			tone: "success",
-			label: "واتساب",
+			label,
 			value: `+${digits}`,
 			href: `https://wa.me/${digits}`,
 			external: true,
@@ -77,6 +84,7 @@ export function buildContactItems({
 
 export default function ContactUs(props: {
 	whatsappNumber?: string;
+	whatsappNumber2?: string;
 	address?: string;
 	email?: string;
 }) {
@@ -108,6 +116,7 @@ export default function ContactUs(props: {
 							mx: "auto",
 							gridTemplateColumns: {
 								xs: "1fr",
+								sm: items.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr",
 								md: `repeat(${items.length}, minmax(0, 1fr))`,
 							},
 						}}

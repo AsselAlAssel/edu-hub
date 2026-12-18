@@ -81,6 +81,10 @@ const PaywallDialog = dynamic(() => import("./components/PaywallDialog"), {
 const PriceDialog = dynamic(() => import("./components/PriceDialog"), {
 	ssr: false,
 });
+const VideoCoverDialog = dynamic(
+	() => import("./components/VideoCoverDialog"),
+	{ ssr: false }
+);
 
 type Named = { id: string; name: string };
 type DialogState =
@@ -92,6 +96,7 @@ type DialogState =
 	| { type: "bunny"; video: Video }
 	| { type: "paywall" }
 	| { type: "price"; folder: Folder }
+	| { type: "cover"; video: Video }
 	| null;
 
 /** "4 مجلدات · 6 فيديوهات · 3 ملفات" from real counts. */
@@ -370,6 +375,9 @@ export default function ResourcesPage({
 				onRename={rename("video")}
 				onDelete={remove("video")}
 				onMove={move("video")}
+				onChangeCover={
+					isAdmin ? (video) => setDialog({ type: "cover", video }) : undefined
+				}
 			/>
 			<FilesSection
 				files={files}
@@ -564,6 +572,15 @@ export default function ResourcesPage({
 						folder={dialog?.type === "price" ? dialog.folder : null}
 						onClose={close}
 						onSaved={() => void mutate()}
+					/>
+					<VideoCoverDialog
+						video={dialog?.type === "cover" ? dialog.video : null}
+						busy={actions.pending === "cover"}
+						onClose={close}
+						onSave={async (coverImage) => {
+							if (dialog?.type !== "cover") return;
+							closeOn(await actions.setVideoCover(dialog.video.id, coverImage));
+						}}
 					/>
 					<MoveDialog
 						open={dialog?.type === "move"}

@@ -108,6 +108,19 @@ describe("landing CMS payload", () => {
 			whatsAppNumber: "972597408236",
 			landingVideoId: "dQw4w9WgXcQ",
 			headerSubtitle: null,
+			whatsAppNumber2: null,
+		});
+	});
+	it("keeps an optional backup WhatsApp number and validates it", () => {
+		const parsed = parseLandingPayload({
+			...valid,
+			whatsAppNumber2: "+970 59-1112223",
+		});
+		expect("data" in parsed && parsed.data?.whatsAppNumber2).toBe(
+			"970591112223"
+		);
+		expect(parseLandingPayload({ ...valid, whatsAppNumber2: "12ab" })).toEqual({
+			error: "Invalid backup WhatsApp number",
 		});
 	});
 	it("rejects missing fields, bad email, bad phone and non-YouTube video", () => {

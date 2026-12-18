@@ -13,6 +13,7 @@ import {
 	postFile,
 	postVideo,
 	updateFileNameRequest,
+	updateVideoCoverRequest,
 	updateVideoNameRequest,
 	type VideoSubmitValues,
 } from "@/services/resource.service";
@@ -147,6 +148,25 @@ export function useResourceMutations(folderId: string, classId: string) {
 								? updateFileNameRequest("/api/file", { fileId: id, name })
 								: updateVideoNameRequest("/api/video", { videoId: id, name }),
 					{ success: "تم حفظ الاسم", error: "تعذّر حفظ الاسم" }
+				)
+			),
+
+		setVideoCover: (videoId: string, coverImage: string | null) =>
+			withPending("cover", () =>
+				optimistic(
+					(current) => ({
+						...current,
+						videos: current.videos.map((video) =>
+							video.id === videoId ? { ...video, coverImage } : video
+						),
+					}),
+					() => updateVideoCoverRequest({ videoId, coverImage }),
+					{
+						success: coverImage
+							? "تم حفظ صورة الغلاف"
+							: "تمت إزالة صورة الغلاف",
+						error: "تعذّر حفظ صورة الغلاف",
+					}
 				)
 			),
 

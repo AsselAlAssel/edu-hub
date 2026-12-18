@@ -80,6 +80,7 @@ export default function VideosSection({
 	onRename,
 	onDelete,
 	onMove,
+	onChangeCover,
 	isLocked = () => false,
 }: {
 	videos: ResourceVideo[];
@@ -93,6 +94,7 @@ export default function VideosSection({
 	onRename: (video: Video) => void;
 	onDelete: (video: Video) => void;
 	onMove?: (video: Video) => void;
+	onChangeCover?: (video: Video) => void;
 }) {
 	if (!videos.length && !isAdmin) return null;
 
@@ -136,6 +138,9 @@ export default function VideosSection({
 						onChangeName={() => onRename(video)}
 						onDelete={() => onDelete(video)}
 						onMove={onMove ? () => onMove(video) : undefined}
+						onChangeCover={
+							onChangeCover ? () => onChangeCover(video) : undefined
+						}
 					/>
 				)}
 				extraItems={

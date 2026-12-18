@@ -15,6 +15,7 @@ export type VideoProgress = {
 	folderId?: string;
 	name?: string;
 	youtubeId?: string;
+	coverImage?: string | null;
 	updatedAt?: string;
 };
 type Patch = Pick<Partial<VideoProgress>, "position" | "watched" | "completed">;

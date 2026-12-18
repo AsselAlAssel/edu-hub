@@ -30,6 +30,16 @@ export const youtubeThumbnail = (
 		: video.thumbnailUrl;
 };
 
+/** Progress cards: the admin's cover, else the YouTube thumbnail, else none. */
+export const progressThumbnail = (item: {
+	coverImage?: string | null;
+	youtubeId?: string;
+}) =>
+	item.coverImage ||
+	(item.youtubeId
+		? youtubeThumbnail({ videoId: item.youtubeId, thumbnailUrl: "" })
+		: null);
+
 export default function VideoCard({
 	video,
 	handle,
@@ -38,6 +48,7 @@ export default function VideoCard({
 	onPlay,
 	isAdmin = false,
 	onMove,
+	onChangeCover,
 	progress,
 	onToggleDone,
 	locked = false,
@@ -49,6 +60,7 @@ export default function VideoCard({
 	onPlay: () => void;
 	isAdmin?: boolean;
 	onMove?: () => void;
+	onChangeCover?: () => void;
 	progress?: VideoProgress;
 	/** Present for signed-in students: the manual "finished" toggle. */
 	onToggleDone?: (completed: boolean) => void;
@@ -58,9 +70,11 @@ export default function VideoCard({
 	 */
 	locked?: boolean | null;
 }) {
-	const thumbnail = video.isBunny
-		? `/api/video/${video.id}/thumbnail`
-		: youtubeThumbnail(video);
+	const thumbnail =
+		video.coverImage ||
+		(video.isBunny
+			? `/api/video/${video.id}/thumbnail`
+			: youtubeThumbnail(video));
 	// A locked video reads as locked, even if it was finished before access ended.
 	const done = locked === false && !!progress?.completed;
 	const badge = locked
@@ -226,6 +240,7 @@ export default function VideoCard({
 							onEdit={onChangeName}
 							onDelete={onDelete}
 							onMove={onMove}
+							onCover={onChangeCover}
 						/>
 					</Stack>
 				) : null}

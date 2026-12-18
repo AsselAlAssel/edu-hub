@@ -12,7 +12,7 @@ import useProgress, {
 	type VideoProgress,
 } from "@/hooks/useProgress";
 import type { ClassWithMeta } from "@/libs/class";
-import { youtubeThumbnail } from "@/scenes/ResourcesPage/components/VideoCard";
+import { progressThumbnail } from "@/scenes/ResourcesPage/components/VideoCard";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import GoogleIcon from "@mui/icons-material/Google";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -41,6 +41,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** A video to resume: thumbnail, name, resume time. */
 function ResumeCard({ item }: { item: VideoProgress }) {
+	const thumbnail = progressThumbnail(item);
 	return (
 		<Surface interactive sx={{ height: "100%", overflow: "hidden" }}>
 			<Box
@@ -55,12 +56,9 @@ function ResumeCard({ item }: { item: VideoProgress }) {
 						backgroundColor: theme.tokens.colors.surfaceSecondary,
 					})}
 				>
-					{item.youtubeId ? (
+					{thumbnail ? (
 						<Image
-							src={youtubeThumbnail({
-								videoId: item.youtubeId,
-								thumbnailUrl: "",
-							})}
+							src={thumbnail}
 							unoptimized
 							alt=''
 							fill

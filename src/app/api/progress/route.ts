@@ -39,6 +39,7 @@ export const GET = async () => {
 			name: true,
 			videoId: true,
 			url: true,
+			coverImage: true,
 		},
 	});
 	const videoOf = new Map(videos.map((video) => [video.id, video]));
@@ -54,6 +55,7 @@ export const GET = async () => {
 					name: video.name,
 					// Bunny ids stay server-side (see getResources).
 					youtubeId: isBunnyUrl(video.url) ? undefined : video.videoId,
+					coverImage: video.coverImage,
 				},
 			];
 		})

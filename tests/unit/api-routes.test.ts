@@ -367,6 +367,48 @@ describe("validation", () => {
 		).toBe(400);
 	});
 
+	it("video PUT sets a cover from our storage, replaces the old one and can clear it", async () => {
+		asAdmin();
+		const video = await import("@/app/api/video/route");
+		prisma.video.findUnique.mockResolvedValue({
+			id: OTHER_ID,
+			coverImage: "https://files.test/old-key",
+		});
+
+		r2.r2KeyFromUrl.mockReturnValueOnce(null as never);
+		expect(
+			(
+				await video.PUT(
+					req("PUT", {
+						videoId: OTHER_ID,
+						coverImage: "https://evil.test/x.jpg",
+					})
+				)
+			).status
+		).toBe(400);
+		expect(prisma.video.update).not.toHaveBeenCalled();
+
+		const cover = "https://files.test/new-key";
+		expect(
+			(await video.PUT(req("PUT", { videoId: OTHER_ID, coverImage: cover })))
+				.status
+		).toBe(204);
+		expect(prisma.video.update).toHaveBeenCalledWith({
+			where: { id: OTHER_ID },
+			data: { coverImage: cover },
+		});
+		expect(r2.deleteR2Object).toHaveBeenCalledTimes(1);
+
+		expect(
+			(await video.PUT(req("PUT", { videoId: OTHER_ID, coverImage: null })))
+				.status
+		).toBe(204);
+		expect(prisma.video.update).toHaveBeenLastCalledWith({
+			where: { id: OTHER_ID },
+			data: { coverImage: null },
+		});
+	});
+
 	it("file DELETE also removes the stored R2 object", async () => {
 		prisma.file.findUnique.mockResolvedValue({
 			id: OTHER_ID,

@@ -23,6 +23,7 @@ const landing = {
 	aboutSubtitle: "نص تعريفي",
 	aboutImage: null,
 	whatsAppNumber: "972597408236",
+	whatsAppNumber2: null,
 	address: "نابلس - فلسطين",
 	email: "teacher@test.dev",
 } satisfies LandingPage;
@@ -110,6 +111,14 @@ describe("landing page", () => {
 		]);
 		expect(items.find((i) => i.key === "email")?.external).toBe(false);
 		expect(buildContactItems({})).toEqual([]);
+		const withBackup = buildContactItems({
+			whatsappNumber: "972597408236",
+			whatsappNumber2: "+970 59 1112223",
+		});
+		expect(withBackup.map((i) => i.href)).toEqual([
+			"https://wa.me/972597408236",
+			"https://wa.me/970591112223",
+		]);
 		renderWithTheme(<Landing data={null} />);
 		expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
 	});

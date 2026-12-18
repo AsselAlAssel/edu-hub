@@ -10,6 +10,7 @@ export type UpdateLandingPageInput = {
 	aboutSubtitle?: string;
 	aboutImage?: string;
 	whatsAppNumber: string;
+	whatsAppNumber2?: string;
 	address: string;
 	email: string;
 };

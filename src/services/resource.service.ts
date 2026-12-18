@@ -61,6 +61,16 @@ export async function updateVideoNameRequest(
 	return response.data;
 }
 
+export type UpdateVideoCoverInput = {
+	videoId: string;
+	coverImage: string | null;
+};
+
+export async function updateVideoCoverRequest(arg: UpdateVideoCoverInput) {
+	const response = await axios.put("/api/video", arg);
+	return response.data;
+}
+
 export type DeleteVideoInput = { videoId: string };
 
 export async function deleteVideoRequest(key: string, arg: DeleteVideoInput) {

@@ -2,6 +2,7 @@
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import DriveFileMoveOutlinedIcon from "@mui/icons-material/DriveFileMoveOutlined";
 import DriveFileRenameOutlineRoundedIcon from "@mui/icons-material/DriveFileRenameOutlineRounded";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
@@ -23,6 +24,8 @@ export type ActionsMenuProps = {
 	hidden?: boolean;
 	/** Optional "unit price" action (first-level folders). */
 	onPrice?: () => void;
+	/** Optional "cover image" action (videos). */
+	onCover?: () => void;
 };
 
 /** Admin ⋯ menu with edit + delete; keyboard and screen-reader friendly. */
@@ -36,6 +39,7 @@ export default function ActionsMenu({
 	onToggleHidden,
 	hidden = false,
 	onPrice,
+	onCover,
 }: ActionsMenuProps) {
 	const menuId = useId();
 	const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -110,6 +114,14 @@ export default function ActionsMenu({
 							)}
 						</ListItemIcon>
 						{hidden ? "إظهار للطلاب" : "إخفاء عن الطلاب"}
+					</MenuItem>
+				) : null}
+				{onCover ? (
+					<MenuItem onClick={run(onCover)}>
+						<ListItemIcon>
+							<ImageOutlinedIcon fontSize='small' />
+						</ListItemIcon>
+						صورة الغلاف
 					</MenuItem>
 				) : null}
 				{onPrice ? (

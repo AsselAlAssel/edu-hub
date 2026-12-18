@@ -23,6 +23,7 @@ export type LandingFormValues = {
 	aboutSubtitle: string;
 	aboutImage: string;
 	whatsAppNumber: string;
+	whatsAppNumber2: string;
 	address: string;
 	email: string;
 };
@@ -36,6 +37,7 @@ export const toFormValues = (data: LandingPage | null): LandingFormValues => ({
 	aboutSubtitle: data?.aboutSubtitle ?? "",
 	aboutImage: data?.aboutImage ?? "",
 	whatsAppNumber: data?.whatsAppNumber ?? "",
+	whatsAppNumber2: data?.whatsAppNumber2 ?? "",
 	address: data?.address ?? "",
 	email: data?.email ?? "",
 });
@@ -289,6 +291,25 @@ export default function LandingControls({
 								validate: (value: string) =>
 									/^\d{6,15}$/.test(value.replace(/[\s+-]/g, "")) ||
 									"أدخل رقماً صالحاً (6–15 رقماً)",
+							}}
+						/>
+						<TextInput
+							control={control}
+							name='whatsAppNumber2'
+							label='رقم واتساب احتياطي (اختياري)'
+							type='tel'
+							inputMode='tel'
+							helperText='يظهر بجانب الرقم الرئيسي في قسم التواصل.'
+							inputProps={{ dir: "ltr" }}
+							rules={{
+								validate: (value: string) => {
+									const digits = value.replace(/[\s+-]/g, "");
+									return (
+										!digits ||
+										/^\d{6,15}$/.test(digits) ||
+										"أدخل رقماً صالحاً (6–15 رقماً)"
+									);
+								},
 							}}
 						/>
 						<TextInput

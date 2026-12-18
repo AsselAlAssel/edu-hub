@@ -10,6 +10,7 @@ import { parseBunnyUrl, parseBunnyVideoId } from "@/libs/bunnyUrl";
 import { getYouTubeVideoID } from "@/libs/constant";
 import { getRankAfterLast } from "@/libs/lexorank";
 import { prisma } from "@/libs/prismaDb";
+import { deleteR2Object, r2KeyFromUrl } from "@/libs/r2";
 import { NextRequest, NextResponse } from "next/server";
 
 export const POST = async (req: NextRequest) => {
@@ -80,20 +81,35 @@ export const POST = async (req: NextRequest) => {
 	return NextResponse.json(video, { status: 201 });
 };
 
+/** Renames a video and/or sets its cover (one of our uploads, or null to remove it). */
 export const PUT = async (req: NextRequest) => {
 	const denied = await requireAdmin();
 	if (denied) return denied;
 
 	const body = await readJson(req);
 	const name = cleanString(body.name, 255);
-	if (!isObjectId(body.videoId) || !name) {
+	const hasCover = "coverImage" in body;
+	const coverImage =
+		typeof body.coverImage === "string" ? body.coverImage.trim() : null;
+	if (!isObjectId(body.videoId) || !(name || hasCover)) {
 		return jsonError("Missing Fields", 400);
+	}
+	if (coverImage && !r2KeyFromUrl(coverImage)) {
+		return jsonError("Invalid cover image", 400);
 	}
 
 	const video = await prisma.video.findUnique({ where: { id: body.videoId } });
 	if (!video) return jsonError("Video not found", 404);
 
-	await prisma.video.update({ where: { id: body.videoId }, data: { name } });
+	await prisma.video.update({
+		where: { id: body.videoId },
+		data: { ...(name && { name }), ...(hasCover && { coverImage }) },
+	});
+	const oldCoverKey =
+		hasCover && video.coverImage && video.coverImage !== coverImage
+			? r2KeyFromUrl(video.coverImage)
+			: null;
+	if (oldCoverKey) await deleteR2Object(oldCoverKey);
 
 	revalidateResourcePages();
 	return new NextResponse(null, { status: 204 });
@@ -110,6 +126,8 @@ export const DELETE = async (req: NextRequest) => {
 	if (!video) return jsonError("Video not found", 404);
 
 	await prisma.video.delete({ where: { id: videoId } });
+	const coverKey = video.coverImage ? r2KeyFromUrl(video.coverImage) : null;
+	if (coverKey) await deleteR2Object(coverKey);
 
 	revalidateResourcePages();
 	return new NextResponse(null, { status: 204 });

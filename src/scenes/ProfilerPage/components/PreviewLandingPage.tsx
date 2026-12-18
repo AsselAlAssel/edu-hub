@@ -51,6 +51,7 @@ export default function PreviewLandingPage({
 				/>
 				<ContactUs
 					whatsappNumber={data.whatsAppNumber}
+					whatsappNumber2={data.whatsAppNumber2}
 					address={data.address}
 					email={data.email}
 				/>
