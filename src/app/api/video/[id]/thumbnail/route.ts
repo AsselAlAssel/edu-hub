@@ -3,6 +3,7 @@ import { signBunnyEmbedUrl } from "@/libs/bunny";
 import { parseBunnyUrl } from "@/libs/bunnyUrl";
 import { isHiddenFrom } from "@/libs/class";
 import { prisma } from "@/libs/prismaDb";
+import { SITE_URL } from "@/libs/site";
 import { NextRequest, NextResponse } from "next/server";
 
 const PLACEHOLDER = "/images/video-placeholder.svg";
@@ -55,7 +56,11 @@ export const GET = async (
 			expires: (hour + 2) * CACHE_SECONDS,
 		});
 		const cached = { next: { revalidate: CACHE_SECONDS } };
-		const page = await fetch(embed, cached);
+		// Bunny's allowed-domains check rejects (403) a request without our referrer.
+		const page = await fetch(embed, {
+			headers: { Referer: `${SITE_URL}/` },
+			...cached,
+		});
 		const html = await page.text();
 		const thumbnail = html
 			.match(/https:\/\/vz-[^"'\s<>]*token_path[^"'\s<>]*thumbnail\.jpg/)?.[0]
