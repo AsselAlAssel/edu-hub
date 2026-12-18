@@ -21,10 +21,12 @@ export const GET = async (
 	req: NextRequest,
 	props: { params: Promise<{ id: string }> }
 ) => {
-	const fallback = () =>
-		NextResponse.redirect(new URL(PLACEHOLDER, req.url), {
+	const fallback = (reason?: string) => {
+		if (reason) console.warn(`[bunny-thumbnail] ${id}: ${reason}`);
+		return NextResponse.redirect(new URL(PLACEHOLDER, req.url), {
 			headers: { "Cache-Control": "public, max-age=300" },
 		});
+	};
 
 	const { id } = await props.params;
 	if (!isObjectId(id)) return fallback();
@@ -35,7 +37,8 @@ export const GET = async (
 	const bunny = video && parseBunnyUrl(video.url);
 	const libraryId = process.env.BUNNY_LIBRARY_ID?.trim();
 	const tokenKey = process.env.BUNNY_TOKEN_KEY?.trim();
-	if (!bunny || !libraryId || !tokenKey) return fallback();
+	if (!bunny) return fallback(video ? "not a Bunny video" : undefined);
+	if (!libraryId || !tokenKey) return fallback("Bunny env vars missing");
 	// Checked as a guest, admins included: the image is cached publicly, so an
 	// admin's copy would reach everyone. Hidden classes get the placeholder.
 	if (await isHiddenFrom(video.folderId, null)) return fallback();
@@ -52,24 +55,29 @@ export const GET = async (
 			expires: (hour + 2) * CACHE_SECONDS,
 		});
 		const cached = { next: { revalidate: CACHE_SECONDS } };
-		const html = await (await fetch(embed, cached)).text();
+		const page = await fetch(embed, cached);
+		const html = await page.text();
 		const thumbnail = html
 			.match(/https:\/\/vz-[^"'\s<>]*token_path[^"'\s<>]*thumbnail\.jpg/)?.[0]
 			?.replace(/&amp;/g, "&");
-		if (!thumbnail) return fallback();
+		if (!thumbnail) {
+			return fallback(
+				`no thumbnail link in player page (HTTP ${page.status}, ${html.length} chars)`
+			);
+		}
 
 		const image = await fetch(thumbnail, {
 			headers: { Referer: PLAYER_ORIGIN },
 			...cached,
 		});
-		if (!image.ok) return fallback();
+		if (!image.ok) return fallback(`thumbnail fetch HTTP ${image.status}`);
 		return new NextResponse(image.body, {
 			headers: {
 				"Content-Type": image.headers.get("content-type") ?? "image/jpeg",
 				"Cache-Control": "public, max-age=86400, s-maxage=604800",
 			},
 		});
-	} catch {
-		return fallback();
+	} catch (error) {
+		return fallback(`error: ${error instanceof Error ? error.message : error}`);
 	}
 };
