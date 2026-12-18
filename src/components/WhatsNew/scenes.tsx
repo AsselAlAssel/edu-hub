@@ -259,7 +259,13 @@ function ChatWindow() {
 export const displayPhone = (digits: string) => `⁦+${digits}⁩`;
 
 /** New contact number: a WhatsApp card where the new number pops in. */
-export function PhoneScene({ number = "" }: { number?: string }) {
+export function PhoneScene({
+	number = "",
+	backup = "",
+}: {
+	number?: string;
+	backup?: string;
+}) {
 	return (
 		<Stage>
 			<Box sx={{ ...cardSx(250), textAlign: "center" }}>
@@ -295,6 +301,20 @@ export function PhoneScene({ number = "" }: { number?: string }) {
 				>
 					{displayPhone(number)}
 				</Typography>
+				{backup ? (
+					<Typography
+						component={motion.p}
+						initial={{ opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ ...spring, delay: 0.8 }}
+						sx={{ fontSize: "0.8rem", color: "text.secondary", mb: 0.75 }}
+					>
+						احتياطي:{" "}
+						<Box component='span' className='qa-latin' sx={{ fontWeight: 700 }}>
+							{displayPhone(backup)}
+						</Box>
+					</Typography>
+				) : null}
 				<Badge tone='success' delay={1.1}>
 					<CheckCircleRoundedIcon />
 					رقم جديد

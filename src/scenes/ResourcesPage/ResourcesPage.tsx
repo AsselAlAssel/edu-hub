@@ -622,6 +622,7 @@ export default function ResourcesPage({
 				unit={access?.unit ?? null}
 				className={className}
 				whatsAppNumber={access?.whatsAppNumber ?? null}
+				whatsAppNumber2={access?.whatsAppNumber2 ?? null}
 				signedIn={progress.signedIn}
 				expiredAt={access?.canOpen ? null : (access?.accessEndsAt ?? null)}
 			/>

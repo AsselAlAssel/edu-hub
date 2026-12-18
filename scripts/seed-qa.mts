@@ -102,6 +102,7 @@ async function seed() {
 			headerSubtitle: "بيانات تجريبية",
 			aboutTitle: "عن المنصة",
 			whatsAppNumber: "970599000000",
+			whatsAppNumber2: "970599111111",
 			address: "رام الله",
 			email: "qa@test.local",
 		},

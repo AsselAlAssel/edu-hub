@@ -128,6 +128,7 @@ describe("paid unit (student without it)", () => {
 			canOpen: false,
 			ownedUnitIds: [],
 			whatsAppNumber: "970599000000",
+			whatsAppNumber2: "970599111111",
 		},
 	};
 
@@ -147,6 +148,12 @@ describe("paid unit (student without it)", () => {
 		expect(
 			within(dialog).getByRole("link", { name: "اشترك عبر واتساب" })
 		).toHaveAttribute("href", expect.stringContaining("wa.me/970599000000"));
+		expect(
+			within(dialog).getByRole("link", { name: "الرقم الاحتياطي" })
+		).toHaveAttribute(
+			"href",
+			expect.stringContaining("wa.me/970599111111?text=")
+		);
 	});
 
 	it("locks the unit's files behind the paywall", () => {

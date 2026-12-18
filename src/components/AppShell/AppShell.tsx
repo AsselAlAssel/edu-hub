@@ -26,7 +26,10 @@ export default async function AppShell({ children }: { children: ReactNode }) {
 			<FooterWrapper />
 			<BackToTopFab />
 			<ToastContext />
-			<WhatsNewDialog whatsAppNumber={landing?.whatsAppNumber ?? null} />
+			<WhatsNewDialog
+				whatsAppNumber={landing?.whatsAppNumber ?? null}
+				whatsAppNumber2={landing?.whatsAppNumber2 ?? null}
+			/>
 		</>
 	);
 }

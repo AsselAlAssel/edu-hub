@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
+	WHATS_NEW_ENABLED,
 	WHATS_NEW_STORAGE_KEY as STORAGE_KEY,
 	WHATS_NEW_VERSION,
 } from "./version";
@@ -34,7 +35,7 @@ export default function useWhatsNew() {
 	useEffect(() => {
 		// Wait for the session: admins don't need the student tour.
 		if (status === "loading" || isAdmin || isQuietPath(pathname)) return;
-		if (hasSeen()) return;
+		if (!WHATS_NEW_ENABLED || hasSeen()) return;
 		const timer = setTimeout(() => setOpen(true), OPEN_DELAY_MS);
 		return () => clearTimeout(timer);
 	}, [status, isAdmin, pathname]);

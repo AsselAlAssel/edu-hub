@@ -58,11 +58,15 @@ export const getResources = async (folderId: string, viewer?: Viewer) => {
 		prisma.video.findMany({ where: { folderId }, orderBy }),
 		prisma.file.findMany({ where: { folderId }, orderBy }),
 		getUnit(folderId),
-		prisma.landingPage.findFirst({ select: { whatsAppNumber: true } }),
+		prisma.landingPage.findFirst({
+			select: { whatsAppNumber: true, whatsAppNumber2: true },
+		}),
 	]);
 	const canOpen = canOpenUnit(viewer ?? null, unit);
-	// Only a paid unit's paywall needs the number.
-	const whatsAppNumber = unit?.price ? (landing?.whatsAppNumber ?? null) : null;
+	// Only a paid unit's paywall needs the numbers.
+	const paid = !!unit?.price;
+	const whatsAppNumber = paid ? (landing?.whatsAppNumber ?? null) : null;
+	const whatsAppNumber2 = paid ? (landing?.whatsAppNumber2 ?? null) : null;
 
 	const lock = (file: (typeof files)[number]) => {
 		if (!viewer) return { ...file, name: "", url: SIGNIN_FILE_URL };
@@ -81,6 +85,7 @@ export const getResources = async (folderId: string, viewer?: Viewer) => {
 		ownedUnitIds: viewer?.unlockedUnitIds ?? [],
 		accessEndsAt: grant ? new Date(grant.expiresAt).toISOString() : null,
 		whatsAppNumber,
+		whatsAppNumber2,
 	};
 	return {
 		folders,
@@ -101,6 +106,8 @@ export type ResourceAccess = {
 	/** When the viewer's access to this paid unit ends (or ended), if ever granted. */
 	accessEndsAt: string | null;
 	whatsAppNumber: string | null;
+	/** Backup number, when the admin set one. */
+	whatsAppNumber2: string | null;
 };
 
 export type Resources = Awaited<ReturnType<typeof getResources>>;

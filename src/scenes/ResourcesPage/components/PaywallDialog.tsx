@@ -5,9 +5,9 @@ import {
 } from "@/components/Auth/GoogleSigninDialog";
 import AppDialog from "@/components/ui/AppDialog";
 import { SecondaryButton } from "@/components/ui/buttons";
+import WhatsAppButtons from "@/components/ui/WhatsAppButtons";
 import type { Unit } from "@/libs/access";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { Button, Stack, Typography } from "@mui/material";
 
 /** "الصف العاشر" stays as is; "العاشر" becomes "الصف العاشر". */
@@ -38,6 +38,7 @@ export default function PaywallDialog({
 	unit,
 	className,
 	whatsAppNumber,
+	whatsAppNumber2 = null,
 	signedIn,
 	expiredAt = null,
 }: {
@@ -46,6 +47,7 @@ export default function PaywallDialog({
 	unit: Unit | null;
 	className: string;
 	whatsAppNumber: string | null;
+	whatsAppNumber2?: string | null;
 	signedIn: boolean;
 	/** Set when the student had the unit and the year ran out. */
 	expiredAt?: string | null;
@@ -84,16 +86,12 @@ export default function PaywallDialog({
 					</>
 				)}
 				{whatsAppNumber ? (
-					<Button
-						variant='contained'
-						color='success'
-						startIcon={<WhatsAppIcon />}
-						href={subscribeLink(whatsAppNumber, unit, className, renew)}
-						target='_blank'
-						rel='noopener noreferrer'
-					>
-						{renew ? "جدّد عبر واتساب" : "اشترك عبر واتساب"}
-					</Button>
+					<WhatsAppButtons
+						number={whatsAppNumber}
+						backupNumber={whatsAppNumber2}
+						href={(n) => subscribeLink(n, unit, className, renew)}
+						label={renew ? "جدّد عبر واتساب" : "اشترك عبر واتساب"}
+					/>
 				) : null}
 			</Stack>
 		</AppDialog>

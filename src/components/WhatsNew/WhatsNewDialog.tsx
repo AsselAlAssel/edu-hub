@@ -4,7 +4,7 @@ import AppDialog from "@/components/ui/AppDialog";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import GoogleIcon from "@mui/icons-material/Google";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import WhatsAppButtons from "@/components/ui/WhatsAppButtons";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { AnimatePresence, motion } from "framer-motion";
 import { useSession } from "next-auth/react";
@@ -18,21 +18,24 @@ import {
 import useWhatsNew from "./useWhatsNew";
 
 type Slide = {
-	Scene: ComponentType<{ number?: string }>;
+	Scene: ComponentType<{ number?: string; backup?: string }>;
 	title: string;
 	text: string;
 };
 
-/** The three-step announcement: overview, labels, then subscription contact. */
-const phoneSlide = (number: string | null): Slide => ({
+/** The contact-numbers slide (the only one shown in this announcement). */
+const phoneSlide = (number: string | null, backup: string | null): Slide => ({
 	Scene: PhoneScene,
 	title: "للاشتراك بالوحدات",
-	text: number
-		? `للاشتراك تواصلوا معنا عبر واتساب على الرقم التالي: ${displayPhone(number)}.`
-		: "للاشتراك بالوحدات، تواصلوا معنا عبر واتساب.",
+	text: !number
+		? "للاشتراك بالوحدات، تواصلوا معنا عبر واتساب."
+		: backup
+			? `للاشتراك تواصلوا معنا عبر واتساب على الرقم ${displayPhone(number)}، أو على الرقم الاحتياطي ${displayPhone(backup)}.`
+			: `للاشتراك تواصلوا معنا عبر واتساب على الرقم التالي: ${displayPhone(number)}.`,
 });
 
-const unitSlides = (number: string | null): readonly Slide[] => [
+/** Paid-units intro, off for now: spread it before the phone slide to bring it back. */
+export const UNIT_INTRO_SLIDES: readonly Slide[] = [
 	{
 		Scene: AllUnitsScene,
 		title: "3 وحدات مدفوعة في المنصة",
@@ -43,8 +46,12 @@ const unitSlides = (number: string | null): readonly Slide[] => [
 		title: "توزيع الوحدات حسب التوجيهي",
 		text: "الوحدة الأولى لصف توجيهي 2009، والوحدتان الثانية والثالثة لصف توجيهي 2008. يمكنك الاشتراك في أي وحدة؛ فهي لنفس المسار، والاختلاف في التسمية فقط.",
 	},
-	phoneSlide(number),
 ];
+
+const unitSlides = (
+	number: string | null,
+	backup: string | null
+): readonly Slide[] => [phoneSlide(number, backup)];
 
 // RTL: moving forward brings the next slide in from the left.
 const slideVariants = {
@@ -56,17 +63,16 @@ const slideVariants = {
 /** One-time tour of the new student features, shown on the public pages. */
 export default function WhatsNewDialog({
 	whatsAppNumber,
+	whatsAppNumber2 = null,
 }: {
 	whatsAppNumber: string | null;
+	whatsAppNumber2?: string | null;
 }) {
 	const { open, close } = useWhatsNew();
 	const { data: session } = useSession();
 	const [[index, direction], setPage] = useState([0, 1]);
-	const slides = unitSlides(whatsAppNumber);
+	const slides = unitSlides(whatsAppNumber, whatsAppNumber2);
 	const last = index === slides.length - 1;
-	const whatsappUrl = whatsAppNumber
-		? `https://wa.me/${whatsAppNumber.replace(/\D/g, "")}`
-		: null;
 	const { Scene, title, text } = slides[index];
 
 	const go = (to: number) => {
@@ -111,7 +117,10 @@ export default function WhatsNewDialog({
 						aria-roledescription='شريحة'
 						aria-label={`${index + 1} من ${slides.length}: ${title}`}
 					>
-						<Scene number={whatsAppNumber ?? ""} />
+						<Scene
+							number={whatsAppNumber ?? ""}
+							backup={whatsAppNumber2 ?? ""}
+						/>
 						<Box sx={{ mt: 2.5, minHeight: { xs: 104, sm: 92 } }}>
 							<Typography
 								variant='h5'
@@ -123,30 +132,25 @@ export default function WhatsNewDialog({
 							<Typography sx={{ color: "text.secondary", lineHeight: 1.8 }}>
 								{text}
 							</Typography>
-							{last && whatsappUrl ? (
-								<Button
-									component='a'
-									href={whatsappUrl}
-									target='_blank'
-									rel='noopener noreferrer'
-									variant='contained'
-									startIcon={<WhatsAppIcon />}
-									sx={{
-										mt: 2,
-										px: 2.5,
-										borderRadius: 999,
-										fontWeight: 800,
-										background:
-											"linear-gradient(135deg, #075e54 0%, #128c7e 100%)",
-										boxShadow: "0 8px 18px rgba(18, 140, 126, 0.28)",
-										"&:hover": {
+							{last && whatsAppNumber ? (
+								<Box sx={{ mt: 2 }}>
+									<WhatsAppButtons
+										number={whatsAppNumber}
+										backupNumber={whatsAppNumber2}
+										href={(n) => `https://wa.me/${n.replace(/\D/g, "")}`}
+										label='راسلنا على واتساب'
+										sx={{ px: 2.5, borderRadius: 999 }}
+										mainSx={{
 											background:
-												"linear-gradient(135deg, #064c44 0%, #0d6f64 100%)",
-										},
-									}}
-								>
-									راسلنا على واتساب
-								</Button>
+												"linear-gradient(135deg, #075e54 0%, #128c7e 100%)",
+											boxShadow: "0 8px 18px rgba(18, 140, 126, 0.28)",
+											"&:hover": {
+												background:
+													"linear-gradient(135deg, #064c44 0%, #0d6f64 100%)",
+											},
+										}}
+									/>
+								</Box>
 							) : null}
 						</Box>
 					</motion.div>
@@ -176,10 +180,12 @@ export default function WhatsNewDialog({
 						) : null}
 					</Box>
 
+					{/* One slide: no progress to show. */}
 					<Stack
 						direction='row'
 						gap={0.75}
 						role='progressbar'
+						sx={{ visibility: slides.length === 1 ? "hidden" : undefined }}
 						aria-label='تقدّم الإعلان'
 						aria-valuemin={1}
 						aria-valuemax={slides.length}
