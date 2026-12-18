@@ -2,14 +2,12 @@ import type { Prisma } from "@prisma/client";
 import type { RoleName } from "./users";
 
 export type RoleFilter = "ALL" | RoleName;
-export type JoinedFilter = "ALL" | "7" | "30";
-export type SortKey = "newest" | "oldest" | "name";
 export type SubscriptionFilter = "ALL" | "PAID";
 export type UserFilters = {
 	query: string;
 	role: RoleFilter;
-	joined: JoinedFilter;
-	sort: SortKey;
+	/** Unit ids: students with an open grant on any of them. Empty = no filter. */
+	units: string[];
 	/** PAID: students with at least one unit still on sale. */
 	subscription: SubscriptionFilter;
 };
@@ -18,13 +16,13 @@ export type UsersQuery = UserFilters & { page: number; pageSize: number };
 export const DEFAULT_USER_FILTERS: UserFilters = {
 	query: "",
 	role: "ALL",
-	joined: "ALL",
-	sort: "newest",
+	units: [],
 	subscription: "ALL",
 };
 export const USERS_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 100;
 const MAX_QUERY_LENGTH = 100;
+const MAX_UNITS = 50;
 const DAY = 86_400_000;
 
 const oneOf = <T extends string>(
@@ -43,8 +41,11 @@ export function parseUsersQuery(params: URLSearchParams): UsersQuery {
 	return {
 		query: (params.get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH),
 		role: oneOf(params.get("role"), ["ALL", "ADMIN", "USER"], "ALL"),
-		joined: oneOf(params.get("joined"), ["ALL", "7", "30"], "ALL"),
-		sort: oneOf(params.get("sort"), ["newest", "oldest", "name"], "newest"),
+		units: (params.get("units") ?? "")
+			.split(",")
+			// unitId is an ObjectId: anything else would make Prisma throw (500).
+			.filter((id) => /^[a-f\d]{24}$/i.test(id))
+			.slice(0, MAX_UNITS),
 		subscription: oneOf(params.get("subscription"), ["ALL", "PAID"], "ALL"),
 		page: positiveInt(params.get("page"), 1),
 		pageSize: Math.min(
@@ -57,8 +58,7 @@ export function parseUsersQuery(params: URLSearchParams): UsersQuery {
 export function usersQueryString({
 	query,
 	role,
-	joined,
-	sort,
+	units,
 	subscription,
 	page,
 	pageSize,
@@ -69,8 +69,7 @@ export function usersQueryString({
 	});
 	if (query.trim()) params.set("q", query.trim());
 	if (role !== "ALL") params.set("role", role);
-	if (joined !== "ALL") params.set("joined", joined);
-	if (sort !== "newest") params.set("sort", sort);
+	if (units.length) params.set("units", units.join(","));
 	if (subscription !== "ALL") params.set("subscription", subscription);
 	return params.toString();
 }
@@ -82,7 +81,7 @@ const STUDENT_ROLE: Prisma.UserWhereInput = {
 
 /** `onSaleIds`: units still on sale; ids of deleted or free units don't count. */
 export function usersWhere(
-	{ query, role, joined, subscription }: UserFilters,
+	{ query, role, units, subscription }: UserFilters,
 	onSaleIds: string[],
 	now = Date.now()
 ): Prisma.UserWhereInput {
@@ -97,8 +96,12 @@ export function usersWhere(
 	}
 	if (role === "ADMIN") and.push({ role: "ADMIN" });
 	if (role === "USER") and.push(STUDENT_ROLE);
-	if (joined !== "ALL") {
-		and.push({ createdAt: { gte: new Date(now - Number(joined) * DAY) } });
+	if (units.length) {
+		and.push({
+			unitGrants: {
+				some: { unitId: { in: units }, expiresAt: { gt: new Date(now) } },
+			},
+		});
 	}
 	if (subscription === "PAID") {
 		const activeGrant = {
@@ -114,15 +117,11 @@ export function usersWhere(
 	return and.length ? { AND: and } : {};
 }
 
-// The id tiebreak keeps pages stable when several users share a value.
-export function usersOrderBy(
-	sort: SortKey
-): Prisma.UserOrderByWithRelationInput[] {
-	if (sort === "name")
-		return [{ name: "asc" }, { email: "asc" }, { id: "asc" }];
-	const direction = sort === "oldest" ? "asc" : "desc";
-	return [{ createdAt: direction }, { id: direction }];
-}
+// Newest first; the id tiebreak keeps pages stable when sign-up times match.
+export const USERS_ORDER_BY: Prisma.UserOrderByWithRelationInput[] = [
+	{ createdAt: "desc" },
+	{ id: "desc" },
+];
 
 /**
  * First day of each of the last `months` calendar months, oldest first, then

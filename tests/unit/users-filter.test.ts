@@ -5,7 +5,6 @@ import {
 	DEFAULT_USER_FILTERS,
 	monthStarts,
 	parseUsersQuery,
-	usersOrderBy,
 	usersQueryString,
 	usersWhere,
 } from "@/libs/userQuery";
@@ -18,7 +17,7 @@ describe("parseUsersQuery", () => {
 	it("falls back to defaults for missing or unknown params", () => {
 		expect(
 			parseUsersQuery(
-				new URLSearchParams("role=OWNER&sort=x&page=-2&pageSize=abc")
+				new URLSearchParams("role=OWNER&units=abc,%20&page=-2&pageSize=abc")
 			)
 		).toEqual({ ...DEFAULT_USER_FILTERS, ...page });
 	});
@@ -39,14 +38,17 @@ describe("parseUsersQuery", () => {
 		const query = {
 			query: "ali",
 			role: "ADMIN",
-			joined: "30",
-			sort: "name",
+			units: ["64b7f0c2a1b2c3d4e5f60718", "64b7f0c2a1b2c3d4e5f60719"],
 			subscription: "PAID",
 			page: 2,
 			pageSize: 10,
 		} as const;
 		expect(
-			parseUsersQuery(new URLSearchParams(usersQueryString(query)))
+			parseUsersQuery(
+				new URLSearchParams(
+					usersQueryString({ ...query, units: [...query.units] })
+				)
+			)
 		).toEqual(query);
 		// Defaults stay out of the URL (one SWR key per real query).
 		expect(usersQueryString({ ...DEFAULT_USER_FILTERS, ...page })).toBe(
@@ -83,15 +85,22 @@ describe("usersWhere", () => {
 		]);
 	});
 
-	it("filters by join window and by units still on sale", () => {
+	it("filters by chosen units and by units still on sale", () => {
 		expect(
 			usersWhere(
-				{ ...DEFAULT_USER_FILTERS, joined: "7", subscription: "PAID" },
+				{ ...DEFAULT_USER_FILTERS, units: ["u2", "u3"], subscription: "PAID" },
 				["u1"],
 				NOW
 			).AND
 		).toEqual([
-			{ createdAt: { gte: new Date(NOW - 7 * 86_400_000) } },
+			{
+				unitGrants: {
+					some: {
+						unitId: { in: ["u2", "u3"] },
+						expiresAt: { gt: new Date(NOW) },
+					},
+				},
+			},
 			{
 				unitGrants: {
 					some: { unitId: { in: ["u1"] }, expiresAt: { gt: new Date(NOW) } },
@@ -102,20 +111,6 @@ describe("usersWhere", () => {
 		expect(
 			usersWhere({ ...DEFAULT_USER_FILTERS, subscription: "PAID" }, [], NOW).AND
 		).toEqual([{ id: { in: [] } }]);
-	});
-});
-
-describe("usersOrderBy", () => {
-	it("breaks ties by id so pages never repeat or skip users", () => {
-		expect(usersOrderBy("newest")).toEqual([
-			{ createdAt: "desc" },
-			{ id: "desc" },
-		]);
-		expect(usersOrderBy("oldest")).toEqual([
-			{ createdAt: "asc" },
-			{ id: "asc" },
-		]);
-		expect(usersOrderBy("name").at(-1)).toEqual({ id: "asc" });
 	});
 });
 

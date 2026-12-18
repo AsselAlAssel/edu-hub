@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Admin: one page of users without credentials, filtered and sorted.
- * ?page&pageSize&q&role=ADMIN|USER&joined=7|30&sort=newest|oldest|name&subscription=PAID
+ * ?page&pageSize&q&role=ADMIN|USER&units=id1,id2&subscription=PAID
  */
 export const GET = async (req: NextRequest) => {
 	const denied = await requireAdmin();

@@ -3,7 +3,7 @@ import { prisma } from "./prismaDb";
 import {
 	monthStarts,
 	newUsersSince,
-	usersOrderBy,
+	USERS_ORDER_BY,
 	usersWhere,
 	type UsersQuery,
 } from "./userQuery";
@@ -42,7 +42,7 @@ export async function listUsersPage(query: UsersQuery) {
 	const users = await prisma.user.findMany({
 		where,
 		select: publicUserSelect,
-		orderBy: usersOrderBy(query.sort),
+		orderBy: USERS_ORDER_BY,
 		skip: (page - 1) * query.pageSize,
 		take: query.pageSize,
 	});

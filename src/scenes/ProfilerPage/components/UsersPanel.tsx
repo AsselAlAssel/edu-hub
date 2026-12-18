@@ -23,9 +23,11 @@ import {
 	Avatar,
 	Box,
 	Button,
+	Checkbox,
 	Chip,
 	IconButton,
 	LinearProgress,
+	ListSubheader,
 	MenuItem,
 	Pagination,
 	Select,
@@ -250,7 +252,7 @@ export default function UsersPanel() {
 						display: "grid",
 						gridTemplateColumns: {
 							xs: "repeat(2, minmax(0, 1fr))",
-							md: "repeat(4, auto)",
+							md: "repeat(3, auto)",
 						},
 						gap: 1.5,
 						flexShrink: 0,
@@ -271,29 +273,38 @@ export default function UsersPanel() {
 					</Select>
 					<Select
 						size='small'
-						value={filters.joined}
-						onChange={(event) =>
-							setFilter("joined", event.target.value as UserFilters["joined"])
+						multiple
+						displayEmpty
+						value={filters.units}
+						onChange={(event) => {
+							const { value } = event.target;
+							setFilter("units", typeof value === "string" ? [] : value);
+						}}
+						renderValue={(selected) =>
+							selected.length === 0
+								? "كل الوحدات"
+								: selected.length === 1
+									? (unitLabels.get(selected[0]) ?? "وحدة واحدة")
+									: `${selected.length} وحدات`
 						}
-						inputProps={{ "aria-label": "تصفية حسب تاريخ التسجيل" }}
-						sx={{ minWidth: { md: 110 } }}
+						inputProps={{ "aria-label": "تصفية حسب الوحدات المشترك بها" }}
+						sx={{ minWidth: { md: 150 }, maxWidth: { md: 240 } }}
 					>
-						<MenuItem value='ALL'>كل الأوقات</MenuItem>
-						<MenuItem value='7'>آخر 7 أيام</MenuItem>
-						<MenuItem value='30'>آخر 30 يوم</MenuItem>
-					</Select>
-					<Select
-						size='small'
-						value={filters.sort}
-						onChange={(event) =>
-							setFilter("sort", event.target.value as UserFilters["sort"])
-						}
-						inputProps={{ "aria-label": "الترتيب" }}
-						sx={{ minWidth: { md: 100 } }}
-					>
-						<MenuItem value='newest'>الأحدث</MenuItem>
-						<MenuItem value='oldest'>الأقدم</MenuItem>
-						<MenuItem value='name'>الاسم</MenuItem>
+						{(unitGroups ?? []).flatMap((group) => [
+							<ListSubheader key={`class-${group.className}`}>
+								{group.className}
+							</ListSubheader>,
+							...group.units.map((unit) => (
+								<MenuItem key={unit.id} value={unit.id}>
+									<Checkbox
+										size='small'
+										checked={filters.units.includes(unit.id)}
+										sx={{ p: 0.5, me: 1 }}
+									/>
+									{unit.name}
+								</MenuItem>
+							)),
+						])}
 					</Select>
 					<Select
 						size='small'
